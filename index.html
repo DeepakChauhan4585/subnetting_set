@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subnetting Practice Lab</title>
+
+    <style>
+        /* ================= BASE VARIABLES ================= */
+        
+         :root {
+            --bg: #0b0f1a;
+            --bg-glow: #121a3a;
+            --card: #11162a;
+            --green: #00ff9c;
+            --pink: #ff4ecd;
+            --purple: #8a5cff;
+            --text: #e6e6eb;
+        }
+        /* ================= GLOBAL ================= */
+        
+        * {
+            box-sizing: border-box
+        }
+        
+        body {
+            margin: 0;
+            font-family: "Fira Code", monospace;
+            background: radial-gradient(circle at top, var(--bg-glow), var(--bg));
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background .4s ease;
+        }
+        
+        .app {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 0 40px var(--purple);
+            transition: background .4s, box-shadow .4s;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        header h1 {
+            color: var(--green)
+        }
+        
+        select {
+            background: #070b1c;
+            color: var(--green);
+            border: 1px solid var(--pink);
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+        
+        .question-box {
+            background: #0d1328;
+            border: 1px solid #1f2a55;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #070b1c;
+            color: var(--green);
+            border: 1px solid #2a3570;
+            border-radius: 8px;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, var(--green), var(--purple));
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--pink);
+            color: var(--pink);
+        }
+        
+        .answer {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: #050814;
+            border-left: 4px solid var(--green);
+            white-space: pre-line;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 15px;
+            font-size: .8rem;
+            opacity: .7;
+        }
+        /* ================= THEMES ================= */
+        
+        body.hacker {
+            --bg: #0b0f1a;
+            --bg-glow: #121a3a;
+            --green: #00ff9c;
+            --pink: #ff4ecd;
+            --purple: #8a5cff;
+        }
+        
+        body.red {
+            --bg: #120407;
+            --bg-glow: #2b0b14;
+            --green: #ff595e;
+            --pink: #ff006e;
+            --purple: #6a040f;
+        }
+        
+        body.blue {
+            --bg: #050b1f;
+            --bg-glow: #0b1c3d;
+            --green: #4cc9f0;
+            --pink: #4361ee;
+            --purple: #3a0ca3;
+        }
+        
+        body.purple {
+            --bg: #0e0420;
+            --bg-glow: #1c0b3a;
+            --green: #c77dff;
+            --pink: #9d4edd;
+            --purple: #5a189a;
+        }
+        /* ================= RESPONSIVE ================= */
+        
+        @media(max-width:600px) {
+            header h1 {
+                font-size: 1.2rem
+            }
+        }
+    </style>
+</head>
+
+<body class="hacker">
+    <div class="app">
+
+        <header>
+            <h1>Subnetting Practice Lab</h1>
+            <select onchange="changeTheme(this.value)">
+  <option value="hacker">Hacker</option>
+  <option value="red">Red</option>
+  <option value="blue">Blue</option>
+  <option value="purple">Purple</option>
+ </select>
+        </header>
+
+        <div class="question-box">
+            <div id="questionText"></div>
+            <input id="userAnswer" placeholder="Enter your answer">
+            <div class="actions">
+                <button class="btn-primary" onclick="checkAnswer()">Submit</button>
+                <button class="btn-secondary" onclick="showAnswer()">Show Answer</button>
+                <button class="btn-secondary" onclick="nextQuestion()">Next</button>
+            </div>
+            <div class="answer" id="answerBox"></div>
+        </div>
+
+        <footer>Subnetting.net-style • All question types • Unlimited practice</footer>
+    </div>
+
+    <script>
+        /* ================= UTILITIES ================= */
+        function cidrToMask(c) {
+            let m = [];
+            for (let i = 0; i < 4; i++) {
+                let b = Math.min(8, c);
+                m.push(256 - Math.pow(2, 8 - b));
+                c -= b;
+            }
+            return m.join(".");
+        }
+
+        function ipToInt(ip) {
+            return ip.split('.').reduce((a, b) => (a << 8) + Number(b), 0) >>> 0;
+        }
+
+        function intToIp(i) {
+            return [(i >>> 24) & 255, (i >>> 16) & 255, (i >>> 8) & 255, i & 255].join('.');
+        }
+
+        function getNetwork(ip, cidr) {
+            let ipInt = ipToInt(ip);
+            let hostBits = 32 - cidr;
+            return intToIp((ipInt >> hostBits) << hostBits);
+        }
+
+        /* ================= QUESTION GENERATORS ================= */
+        const generators = [
+
+            // 1️⃣ Mask from CIDR
+            () => {
+                let cidr = 16 + Math.floor(Math.random() * 13);
+                return {
+                    q: `What is the Subnet Mask corresponding to /${cidr}?`,
+                    a: cidrToMask(cidr)
+                };
+            },
+
+            // 2️⃣ Broadcast
+            () => {
+                let sec = Math.floor(Math.random() * 31);
+                return {
+                    q: `Enter the broadcast address for 172.${sec}.0.0/16`,
+                    a: `172.${sec}.255.255`
+                };
+            },
+
+            // 3️⃣ Last valid host
+            () => {
+                let sec = Math.floor(Math.random() * 30);
+                let third = Math.floor(Math.random() * 16) * 16;
+                return {
+                    q: `Enter the last valid host on 172.${sec}.${third}.0/20`,
+                    a: `172.${sec}.${third+15}.254`
+                };
+            },
+
+            // 4️⃣ Mask for hosts
+            () => {
+                let hosts = [510, 1022, 2046][Math.floor(Math.random() * 3)];
+                let cidr = 32 - Math.ceil(Math.log2(hosts + 2));
+                return {
+                    q: `What subnet mask would you use to get ${hosts} hosts per subnet?`,
+                    a: cidrToMask(cidr)
+                };
+            },
+
+            // 5️⃣ Subnet belongs to
+            () => {
+                let ip = `192.168.${Math.floor(Math.random()*256)}.${Math.floor(Math.random()*256)}`;
+                let cidr = 28;
+                return {
+                    q: `Enter the subnet the host ${ip}/${cidr} belongs to`,
+                    a: getNetwork(ip, cidr)
+                };
+            },
+
+            // 6️⃣ Valid host range (GENERIC & CORRECT)
+            () => {
+                let ip = `172.25.${Math.floor(Math.random()*256)}.${Math.floor(Math.random()*256)}`;
+                let cidr = [20, 21, 22, 23, 24][Math.floor(Math.random() * 5)];
+                let ipInt = ipToInt(ip);
+                let hostBits = 32 - cidr;
+                let net = (ipInt >> hostBits) << hostBits;
+                let bc = net + (2 ** hostBits) - 1;
+                return {
+                    q: `Enter the valid host range for ${ip}/${cidr}\n(Format: FirstHost - LastHost)`,
+                    a: `${intToIp(net+1)} - ${intToIp(bc-1)}`
+                };
+            },
+
+            // 7️⃣ Max subnets & hosts
+            () => {
+                let cidr = 28;
+                return {
+                    q: `Enter the maximum number of valid subnets and usable hosts per subnet for /${cidr}\n(Format: Subnets, Hosts)`,
+                    a: `${2**4}, ${2**4-2}`
+                };
+            }
+
+        ];
+
+        let current;
+
+        function nextQuestion() {
+            userAnswer.value = "";
+            answerBox.style.display = "none";
+            current = generators[Math.floor(Math.random() * generators.length)]();
+            questionText.innerText = current.q;
+        }
+
+        function showAnswer() {
+            answerBox.style.display = "block";
+            answerBox.innerText = "Answer:\n" + current.a;
+        }
+
+        function checkAnswer() {
+            answerBox.style.display = "block";
+            answerBox.innerText = (userAnswer.value.trim() === current.a) ?
+                "✅ Correct" :
+                "❌ Wrong\nCorrect Answer:\n" + current.a;
+        }
+
+        function changeTheme(t) {
+            document.body.className = t;
+            localStorage.setItem("theme", t);
+        }
+
+        window.onload = () => {
+            document.body.className = localStorage.getItem("theme") || "hacker";
+            nextQuestion();
+        };
+    </script>
+</body>
+
+</html>
